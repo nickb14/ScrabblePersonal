@@ -48,8 +48,8 @@ class Tile extends Button {
         if (this.content.trim().length === 0)
             return
 
-        //attempts max this.lineLength character lines; hard caps 5 lines total (arbitrary)
-        const maxLines = Math.min(Math.ceil(this.content.length/this.lineLength), 5)
+        //attempts max this.lineLength character lines
+        const maxLines = Math.ceil(this.content.length/this.lineLength)
         this.splitText(maxLines)
         
         this.longLine = this.lines.reduce((a, b) => a.length > b.length ? a : b)

@@ -59,7 +59,7 @@ class TilesDisplay extends DisplayItem {
         if (this.currentTile.click(x, y)) {
             if (this.currentTile === this.hideTile) {
                 this.currentTile = this.defaultTile
-                this.setCurrentSolution(this.currentIndex)
+                this.setCurrentIndex(this.currentIndex)
             } else {
                 this.currentTile = this.hideTile
             }

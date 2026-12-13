@@ -1,0 +1,186 @@
+{
+    "game": {
+        "single": [
+            {
+                "category": "Taylor Made",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "Released in April 2024, this Taylor Swift double album broke Spotify's record for most streams in a single day.",
+                        "solution": "What is The Tortured Poets Department?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "This was the first of Taylor Swift's re-recorded albums, released in April 2021, kicking off her mission to reclaim her masters.",
+                        "solution": "What is Fearless (Taylor's Version)?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "The 10-minute version of this song from Red (Taylor's Version) became the longest track ever to hit #1 on the Billboard Hot 100.",
+                        "solution": "What is All Too Well?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "Taylor Swift's Eras Tour concert film became the highest-grossing concert film of all time, surpassing this musician's 2011 film Never Say Never.",
+                        "solution": "Who is Justin Bieber?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "On The Tortured Poets Department, Taylor Swift collaborated with this British rock band on the track Florida!!!",
+                        "solution": "What is Florence + the Machine?"
+                    }
+                ]
+            },
+            {
+                "category": "Binge Worthy",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "\"We don't talk about Bruno\" is the earworm hit from this 2021 Disney animated film about a magical Colombian family.",
+                        "solution": "What is Encanto?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "Jeremy Allen White plays a fine-dining chef who returns to run his family's Chicago beef sandwich shop in this acclaimed Hulu series.",
+                        "solution": "What is The Bear?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "This HBO drama, ending in 2023, followed the Roy family's bitter battle over control of a global media empire.",
+                        "solution": "What is Succession?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "Zendaya plays Rue, a teenager struggling with addiction and unreliable narration, in this controversial HBO drama series.",
+                        "solution": "What is Euphoria?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "Julia Garner plays Anna Delvey — real name Anna Sorokin — a fake German heiress who conned New York's elite in this Netflix series.",
+                        "solution": "What is Inventing Anna?"
+                    }
+                ]
+            },
+            {
+                "category": "Rap Sheet",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "This Canadian rapper gave away his entire $1 million God's Plan music video budget to strangers and organizations in Miami.",
+                        "solution": "Who is Drake?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "Kendrick Lamar performed this Drake diss track at the 2025 Super Bowl halftime show, much to one person's chagrin.",
+                        "solution": "What is Not Like Us?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "In 2018, this rapper became the first non-classical or jazz musician to win the Pulitzer Prize for Music, for his album DAMN.",
+                        "solution": "Who is Kendrick Lamar?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "Cardi B made history as the first solo female rapper to win the Grammy for Best Rap Album, for this 2018 debut record.",
+                        "solution": "What is Invasion of Privacy?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "Eminem officially retired this alter ego with his 2024 album subtitled Coup de Grâce.",
+                        "solution": "Who is Slim Shady?"
+                    }
+                ]
+            },
+            {
+                "category": "Scroll Stop",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "Owned by ByteDance, this short-form video app faced a near-ban in the US in early 2025 over national security concerns.",
+                        "solution": "What is TikTok?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "Elon Musk rebranded Twitter to this single-letter name in July 2023.",
+                        "solution": "What is X?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "The Wednesday Addams dance scene from Netflix's Wednesday went viral on TikTok set to this Lady Gaga song.",
+                        "solution": "What is Bloody Mary?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "In 2023, people on TikTok pretended to black out after drinking this fast food chain's limited purple birthday milkshake.",
+                        "solution": "What is McDonald's?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "TikToker Jools Lebron went viral in 2024 for coining this adjective-heavy catchphrase about being understated and professional at work.",
+                        "solution": "What is very demure, very mindful?"
+                    }
+                ]
+            },
+            {
+                "category": "MCU or Bust",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "This 2018 Marvel film was the first superhero movie ever nominated for the Academy Award for Best Picture.",
+                        "solution": "What is Black Panther?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "This 2021 Spider-Man film brought back Tobey Maguire and Andrew Garfield alongside Tom Holland, breaking box office records.",
+                        "solution": "What is Spider-Man: No Way Home?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "WandaVision is set in the fictional New Jersey town of Westview, which Wanda surrounds with a mind-controlling field called this.",
+                        "solution": "What is the Hex?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "Robert Downey Jr. returned to the MCU in 2025, not as Iron Man, but as this armored Fantastic Four villain.",
+                        "solution": "Who is Doctor Doom?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "Tatiana Maslany plays Jennifer Walters, a lawyer who moonlights as a 6-foot-7 green superhero, in this Disney+ series.",
+                        "solution": "What is She-Hulk: Attorney at Law?"
+                    }
+                ]
+            },
+            {
+                "category": "That's So 2000s",
+                "clues": [
+                    {
+                        "value": 200,
+                        "clue": "Rachel McAdams and Lindsay Lohan starred in this 2004 Tina Fey-written comedy about high school cliques and a girl raised in Africa.",
+                        "solution": "What is Mean Girls?"
+                    },
+                    {
+                        "value": 400,
+                        "clue": "Paris Hilton and Nicole Richie swapped their lavish lives for rural America in this early 2000s reality show.",
+                        "solution": "What is The Simple Life?"
+                    },
+                    {
+                        "value": 600,
+                        "clue": "This Disney Channel movie starring Zac Efron and Vanessa Hudgens spawned two sequels and a 2024 Broadway-style reboot series.",
+                        "solution": "What is High School Musical?"
+                    },
+                    {
+                        "value": 800,
+                        "clue": "NSYNC surprised fans with a reunion at this California music festival in 2023, performing together for the first time in years.",
+                        "solution": "What is Coachella?"
+                    },
+                    {
+                        "value": 1000,
+                        "clue": "Destiny's Child released this final studio album in 2004, two years before the group officially announced their disbandment.",
+                        "solution": "What is Destiny Fulfilled?"
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -12,7 +12,7 @@ socket.emit('joinGame', 'host')
 
 //get game data from json
 async function loadGame() {
-    const response = await fetch("/jeopardy/sample_game.json")
+    const response = await fetch("/jeopardy/games/claude_pop_culture.json")
     const data = await response.json()
     startGame(data["game"]["single"])
 }
