@@ -12,7 +12,7 @@ socket.emit('joinGame', 'host')
 
 //get game data from json
 async function loadGame() {
-    const response = await fetch("/jeopardy/games/claude_pop_culture.json")
+    const response = await fetch("/jeopardy/games/sample_game.json")
     const data = await response.json()
     startGame(data["game"]["single"])
 }
@@ -93,7 +93,6 @@ function startGame(gameData) {
     socket.on('cluePlayed', (clue) => {
         board.displayClue(clue)
         solutions.setCurrentIndex(clue)
-        contexts.setCurrentIndex(clue)
         buzzerQueue.clear()
     })
 
@@ -101,12 +100,13 @@ function startGame(gameData) {
         if (!active) {
             board.displaySolution()
             solutions.setCurrentIndex(-1)
-            contexts.setCurrentIndex(-1)
+            contexts.setCurrentIndex(board.currentClue)
         }
     })
 
     socket.on('returnedToBoard', () => {
         board.returnToBoard()
+        contexts.setCurrentIndex(-1)
     })
 
     socket.on('playerGuessed', (player, correct) => {
