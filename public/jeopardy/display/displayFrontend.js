@@ -8,8 +8,8 @@ const socket = io('/jeopardy')
 socket.emit('joinGame', 'display')
 
 //get game data from json
-async function loadGame() {
-    const response = await fetch("/jeopardy/games/sample_game.json")
+async function loadGame(gameFile) {
+    const response = await fetch("/jeopardy/games/" + gameFile)
     const data = await response.json()
     startGame(data["game"]["single"])
 }
@@ -118,6 +118,15 @@ function startGame(gameData) {
             mouseY = event.offsetY * devicePixelRatio
         }
     })
+
+    //ready for teams/clues now that listeners are set up
+    socket.emit('gameLoaded')
 }
 
-loadGame()
+socket.on('setGame', (gameFile) => {
+    loadGame(gameFile)
+})
+
+socket.on('gameChanged', () => {
+    location.reload()
+})

@@ -6,19 +6,20 @@ const ctx = canvas.getContext('2d')
 const pointsInput = document.getElementById('points-input')
 const teamInput = document.getElementById('team-input')
 const removeButton = document.getElementById('remove-button')
+const gameSelect = document.getElementById('game-select')
 
 const socket = io('/jeopardy')
 socket.emit('joinGame', 'host')
 
 //get game data from json
-async function loadGame() {
-    const response = await fetch("/jeopardy/games/sample_game.json")
+async function loadGame(gameFile, gameFiles) {
+    const response = await fetch("/jeopardy/games/" + gameFile)
     const data = await response.json()
-    startGame(data["game"]["single"])
+    startGame(data["game"]["single"], gameFile, gameFiles)
 }
 
 //run game, everything that needs gameData 
-function startGame(gameData) {
+function startGame(gameData, gameFile, gameFiles) {
     //all game items
     let mouseX = 0, mouseY = 0
     const board = new Board(gameData)
@@ -27,6 +28,7 @@ function startGame(gameData) {
     const buzzerQueue = new BuzzerQueue()
     const exitButton = new Tile("Exit game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const resetButton = new Tile("Reset game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
+    const gameButton = new Tile(gameFile.replace(".json", "").replaceAll("_", " "), {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const contexts = new TilesDisplay(gameData, {type: "context", defaultStr: "-  Context  -"})
 
     //recalled everytime window is resized
@@ -48,6 +50,7 @@ function startGame(gameData) {
         solutions.resize(w*0.68, h*0.78, w*0.15, h*0.17)
         exitButton.resize(w*0.86, h*0.05, w*0.07, h*0.1)
         resetButton.resize(w*0.86, h*0.17, w*0.07, h*0.1)
+        gameButton.resize(w*0.86, h*0.29, w*0.07, h*0.1)
     }
     resize()
 
@@ -61,6 +64,7 @@ function startGame(gameData) {
         buzzerQueue.hover(mouseX, mouseY)
         exitButton.hover(mouseX, mouseY)
         resetButton.hover(mouseX, mouseY)
+        gameButton.hover(mouseX, mouseY)
         scoreboard.hover(mouseX, mouseY)
 
         //draw game items
@@ -70,6 +74,7 @@ function startGame(gameData) {
         buzzerQueue.draw(ctx)
         exitButton.draw(ctx)
         resetButton.draw(ctx)
+        gameButton.draw(ctx)
         contexts.draw(ctx)
 
         requestAnimationFrame(animate)
@@ -128,6 +133,7 @@ function startGame(gameData) {
         solutions.click(x, y)
         const exitClicked = exitButton.click(x, y)
         const resetClicked = resetButton.click(x, y)
+        const gameClicked = gameButton.click(x, y)
         const {clicked: scoreClicked, dim, value} = scoreboard.click(x, y)
 
         //handle clicks...
@@ -166,6 +172,8 @@ function startGame(gameData) {
             promptTeam(dim, value)
         } else if (scoreClicked === "score") {
             promptScore(dim, value)
+        } else if (gameClicked) {
+            promptGame()
         }
     })
 
@@ -214,6 +222,14 @@ function startGame(gameData) {
         unprompt()
     }
 
+    //game select event listener function
+    function onGameChange() {
+        const file = gameSelect.value
+        gameButton.setContent(file.replace(".json", "").replaceAll("_", " "))
+        socket.emit('changeGame', file)
+        unprompt()
+    }
+
     //activates the points input html element with dimensions and current score
     function promptScore(dim, score) {
         pointsInput.style.display = "block"
@@ -241,6 +257,31 @@ function startGame(gameData) {
 
     }
 
+    //activates the game select html element
+    function promptGame() {
+        //repopulate gameSelect
+        gameSelect.innerHTML = ''
+        const placeholder = document.createElement("option")
+        placeholder.value = ""
+        placeholder.textContent = "Select game..."
+        placeholder.disabled = true
+        placeholder.selected = true
+        gameSelect.appendChild(placeholder)
+        for (const file of gameFiles) {
+            const option = document.createElement('option')
+            option.value = file
+            option.textContent = file
+            gameSelect.appendChild(option)
+        }
+
+        gameSelect.style.display = "block"
+        const [x, y, w, h] = gameButton.getDimensions()
+        resizeHTML(gameSelect, x, y, w, h)
+
+        setTimeout(() => gameSelect.focus(), 0)
+        gameSelect.addEventListener("change", onGameChange)
+    }
+
     //hide all input/select, remove event listeners
     function unprompt() {
         pointsInput.style.display = "none"
@@ -250,7 +291,19 @@ function startGame(gameData) {
         removeButton.style.display = "none"
         teamInput.removeEventListener("keydown", onTeamKeydown)
         removeButton.removeEventListener("click", onRemoveClick)
+
+        gameSelect.style.display = "none"
+        gameSelect.removeEventListener("change", onGameChange)
     }
+
+    //ready for teams/clues now that listeners are set up
+    socket.emit('gameLoaded')
 }
 
-loadGame()
+socket.on('setGame', (gameFile, gameFiles) => {
+    loadGame(gameFile, gameFiles)
+})
+
+socket.on('gameChanged', () => {
+    location.reload()
+})

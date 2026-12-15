@@ -8,6 +8,7 @@ module.exports = (io) => {
     // const buzzerQueue = [] //array of player names
     const hosts = [] //ids of hosts
     const cluesPlayed = [] //array of clue indexes
+    let gameFile = 'sample_game.json' //current game .json in /games
 
     io.on('connection', (socket) => {
         //when display, host, or player page opened
@@ -28,14 +29,18 @@ module.exports = (io) => {
             //add host
             if (type === 'host') {
                 hosts.push(socket.id)
-                socket.emit('setTeams', teams)
-                socket.emit('setClues', cluesPlayed)
+                socket.emit('setGame', gameFile, require('fs').readdirSync(__dirname + '/games').filter(file => file.endsWith('.json')))
             }
             //add display
             if (type === 'display') {
-                socket.emit('setTeams', teams)
-                socket.emit('setClues', cluesPlayed)
+                socket.emit('setGame', gameFile)
             }
+        })
+
+        //when host or display has loaded the game and is ready for teams/clues
+        socket.on('gameLoaded', () => {
+            socket.emit('setTeams', teams)
+            socket.emit('setClues', cluesPlayed)
         })
 
         //when player changes name
@@ -123,6 +128,17 @@ module.exports = (io) => {
             io.emit('setTeams', teams)
             io.emit('setClues', cluesPlayed)
             io.emit('cluePlayed', -1)
+        })
+
+        //when host picks a different game .json
+        socket.on('changeGame', (file) => {
+            gameFile = file
+            for (const info of Object.values(teams))
+                info.points = 0
+            cluesPlayed.length = 0
+
+            io.emit('setTeams', teams)
+            io.emit('gameChanged')
         })
 
         //when player successfully buzzes in
