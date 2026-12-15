@@ -7,6 +7,7 @@ const pointsInput = document.getElementById('points-input')
 const teamInput = document.getElementById('team-input')
 const removeButton = document.getElementById('remove-button')
 const gameSelect = document.getElementById('game-select')
+const gameUpload = document.getElementById('game-upload')
 const timeInput = document.getElementById('time-input')
 
 const socket = io('/jeopardy')
@@ -257,10 +258,41 @@ function startGame(gameData, gameFile, gameFiles) {
     //game select event listener function
     function onGameChange() {
         const file = gameSelect.value
+        if (file === "upload") {
+            gameUpload.click()
+            unprompt()
+            return
+        }
+        if (file === "template") {
+            const link = document.createElement("a")
+            link.href = "/jeopardy/games/sample_game.json"
+            link.download = "game_template.json"
+            link.click()
+            unprompt()
+            return
+        }
         gameButton.setContent(file.replace(".json", "").replaceAll("_", " "))
         socket.emit('changeGame', file)
         unprompt()
     }
+
+    //game upload event listener function, switches to the uploaded game
+    async function onGameUpload() {
+        const file = gameUpload.files[0]
+        if (!file) return
+        if (file.size > 500000) {
+            alert("Couldn't upload game: file is too big")
+        } else {
+            socket.emit('uploadGame', file.name, await file.text(), ({file: gameFile, error}) => {
+                if (error)
+                    alert("Couldn't upload game: " + error)
+                else
+                    socket.emit('changeGame', gameFile)
+            })
+        }
+        gameUpload.value = "" //so same file can be picked again
+    }
+    gameUpload.addEventListener("change", onGameUpload)
 
     //time input event listener function
     function onTimeKeydown(event) {
@@ -324,6 +356,12 @@ function startGame(gameData, gameFile, gameFiles) {
             const option = document.createElement('option')
             option.value = file
             option.textContent = file
+            gameSelect.appendChild(option)
+        }
+        for (const [value, text] of [["upload", "Upload game..."], ["template", "Download template"]]) {
+            const option = document.createElement('option')
+            option.value = value
+            option.textContent = text
             gameSelect.appendChild(option)
         }
 

@@ -150,6 +150,24 @@ module.exports = (io) => {
             io.emit('gameChanged')
         })
 
+        //when host uploads their own game .json, responds with {file} or {error}
+        socket.on('uploadGame', (name, text, respond) => {
+            const error = checkGame(text)
+            if (error) {
+                respond({error})
+                return
+            }
+            //only safe characters in file name
+            const file = (String(name).replace(/\.json$/i, '').replace(/[^a-z0-9]+/gi, '_').slice(0, 50) || 'game') + '.json'
+            try {
+                //wx: fails if file already exists
+                require('fs').writeFileSync(__dirname + '/games/' + file, text, {flag: 'wx'})
+                respond({file})
+            } catch (err) {
+                respond({error: err.code === 'EEXIST' ? file + ' already exists, rename your file and try again' : 'Could not save game'})
+            }
+        })
+
         //when player successfully buzzes in
         socket.on('buzz', () => {
             io.emit('buzzed', players[socket.id])
@@ -181,6 +199,35 @@ module.exports = (io) => {
             for (const id of Object.keys(players)) {
                 if (players[id] === name)
                     return id
+            }
+            return null
+        }
+
+        //returns what is wrong with the text of a game .json, or null if it's good
+        function checkGame(text) {
+            const isText = (value) => ['string', 'number'].includes(typeof value)
+            let categories
+            try {
+                categories = JSON.parse(text).game.single
+            } catch (err) {
+                return err instanceof SyntaxError ? 'Not a valid .json file: ' + err.message : 'Missing "game"'
+            }
+            if (!Array.isArray(categories) || categories.length === 0)
+                return 'Missing "single" list of categories'
+            for (let i = 0; i < categories.length; i++) {
+                const category = categories[i]
+                if (!isText(category?.category))
+                    return `Category ${i+1} is missing "category" name`
+                if (!Array.isArray(category.clues) || category.clues.length === 0)
+                    return `Category ${i+1} is missing "clues"`
+                for (let j = 0; j < category.clues.length; j++) {
+                    const clue = category.clues[j]
+                    for (const key of ['value', 'clue', 'solution'])
+                        if (!isText(clue?.[key]))
+                            return `Category ${i+1}, clue ${j+1} is missing "${key}"`
+                    if (clue.context !== undefined && !isText(clue.context))
+                        return `Category ${i+1}, clue ${j+1} has a bad "context"`
+                }
             }
             return null
         }
