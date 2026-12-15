@@ -8,6 +8,9 @@ const teamInput = document.getElementById('team-input')
 const removeButton = document.getElementById('remove-button')
 const gameSelect = document.getElementById('game-select')
 const gameUpload = document.getElementById('game-upload')
+const wagerPlayer = document.getElementById('wager-player')
+const wagerInput = document.getElementById('wager-input')
+const wagerButton = document.getElementById('wager-button')
 const timeInput = document.getElementById('time-input')
 
 const socket = io('/jeopardy')
@@ -35,6 +38,8 @@ function startGame(gameData, gameFile, gameFiles) {
     const resetButton = new Tile("Reset game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     let buzzerTime = 10 //seconds buzzers stay active before timing out, 0 for no limit
     let buzzerTimer = null
+    let players = [] //names of all players in game, even if not on a team
+    let wager = null //points wagered on current daily double, null if not a daily double
     const buzzerStatus = new Tile("Buzzers off", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const gameButton = new Tile(gameFile.replace(".json", "").replaceAll("_", " "), {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const contexts = new TilesDisplay(gameData, {type: "context", defaultStr: "-  Context  -"})
@@ -102,6 +107,10 @@ function startGame(gameData, gameFile, gameFiles) {
         scoreboard.setTeams(teams)
     })
 
+    socket.on('setPlayers', (newPlayers) => {
+        players = newPlayers
+    })
+
     socket.on('setClues', (playedClues) => {
         board.setClues(playedClues)
     })
@@ -110,6 +119,16 @@ function startGame(gameData, gameFile, gameFiles) {
         board.displayClue(clue)
         solutions.setCurrentIndex(clue)
         buzzerQueue.clear()
+        wager = null
+    })
+
+    //daily double wager entered by host
+    socket.on('wagerSet', (player, points) => {
+        board.displayDailyDoubleClue()
+        if (player) {
+            wager = points
+            buzzerQueue.push(player)
+        }
     })
 
     socket.on('setBuzzer', (active, keepClue) => {
@@ -174,12 +193,12 @@ function startGame(gameData, gameFile, gameFiles) {
                 socket.emit('setBuzzers', true, false, buzzerTime)
             } else if (index === -2) {
                 socket.emit('setBuzzers', false)
-            } else {
+            } else if (index === -1) {
                 socket.emit('returnToBoard')
             }
         }
         if (queueClicked) {
-            const points = board.getValue()
+            const points = wager ?? board.getValue()
             if (correct) {
                 const {score, team} = scoreboard.addScore(points, player)
                 socket.emit('setScore', score, team)
@@ -189,6 +208,10 @@ function startGame(gameData, gameFile, gameFiles) {
                 socket.emit('setScore', score, team)
             }
             socket.emit('playerGuess', player, correct)
+            if (wager !== null) { //daily double, only one player answers
+                socket.emit('setBuzzers', false)
+                wager = 0 //already scored
+            }
         }
 
         if (exitClicked) {
@@ -207,6 +230,8 @@ function startGame(gameData, gameFile, gameFiles) {
             promptGame()
         } else if (statusClicked) {
             promptTime()
+        } else if (boardClicked && board.awaitingWager) {
+            promptWager()
         }
     })
 
@@ -304,6 +329,66 @@ function startGame(gameData, gameFile, gameFiles) {
         }
     }
 
+    //highest wager allowed for selected player, based on their team's score (if any)
+    function getMaxWager() {
+        return Math.max(scoreboard.addScore(0, wagerPlayer.value).score, 1000) //adding 0 just gets score
+    }
+
+    //wager player select event listener function
+    function onWagerPlayerChange() {
+        wagerInput.placeholder = "Wager (max " + getMaxWager() + ")"
+        wagerInput.focus()
+    }
+
+    //wager input event listener function
+    function onWagerKeydown(event) {
+        if (event.key === "Enter")
+            onWagerClick()
+    }
+
+    //wager button event listener function
+    function onWagerClick() {
+        const player = wagerPlayer.value
+        const points = wagerInput.valueAsNumber
+        //wager only matters if a player is picked
+        if (player && (!Number.isInteger(points) || points < 0 || points > getMaxWager())) {
+            alert("Wager must be a whole number from 0 to " + getMaxWager())
+            return
+        }
+        socket.emit('setWager', player, points)
+        unprompt()
+    }
+
+    //activates the daily double html elements, along bottom of the board
+    function promptWager() {
+        //repopulate wagerPlayer
+        wagerPlayer.innerHTML = ''
+        const placeholder = document.createElement("option")
+        placeholder.value = ""
+        placeholder.textContent = "No player"
+        wagerPlayer.appendChild(placeholder)
+        for (const player of players) {
+            const option = document.createElement('option')
+            option.value = player
+            option.textContent = player
+            wagerPlayer.appendChild(option)
+        }
+        wagerInput.value = ""
+        wagerInput.placeholder = "Wager"
+
+        const [x, y, w, h] = board.getDimensions()
+        wagerPlayer.style.display = "block"
+        wagerInput.style.display = "block"
+        wagerButton.style.display = "block"
+        resizeHTML(wagerPlayer, x+w*0.15, y+h*0.8, w*0.25, h*0.1)
+        resizeHTML(wagerInput, x+w*0.42, y+h*0.8, w*0.25, h*0.1)
+        resizeHTML(wagerButton, x+w*0.7, y+h*0.8, w*0.15, h*0.1)
+
+        wagerPlayer.addEventListener("change", onWagerPlayerChange)
+        wagerInput.addEventListener("keydown", onWagerKeydown)
+        wagerButton.addEventListener("click", onWagerClick)
+    }
+
     //activates the time input html element with dimensions and current buzzer time
     function promptTime() {
         timeInput.style.display = "block"
@@ -385,6 +470,13 @@ function startGame(gameData, gameFile, gameFiles) {
 
         gameSelect.style.display = "none"
         gameSelect.removeEventListener("change", onGameChange)
+
+        wagerPlayer.style.display = "none"
+        wagerInput.style.display = "none"
+        wagerButton.style.display = "none"
+        wagerPlayer.removeEventListener("change", onWagerPlayerChange)
+        wagerInput.removeEventListener("keydown", onWagerKeydown)
+        wagerButton.removeEventListener("click", onWagerClick)
 
         timeInput.style.display = "none"
         timeInput.removeEventListener("keydown", onTimeKeydown)

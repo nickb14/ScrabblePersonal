@@ -70,7 +70,7 @@ function startGame(gameData) {
         exitButton.draw(ctx)
         buzzerStatus.draw(ctx)
         contexts.draw(ctx)
-        if (qrCode.complete && qrCode.naturalWidth > 0) ctx.drawImage(qrCode, qrX, qrY, qrSize, qrSize)
+        if (qrCode.naturalWidth > 0) ctx.drawImage(qrCode, qrX, qrY, qrSize, qrSize)
 
         requestAnimationFrame(animate)
     }
@@ -93,6 +93,13 @@ function startGame(gameData) {
     socket.on('cluePlayed', (clue) => {
         board.displayClue(clue)
         buzzerQueue.clear()
+    })
+
+    //daily double wager entered by host
+    socket.on('wagerSet', (player) => {
+        board.displayDailyDoubleClue()
+        if (player)
+            buzzerQueue.push(player)
     })
 
     socket.on('setBuzzer', (active, keepClue, time) => {

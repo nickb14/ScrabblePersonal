@@ -12,6 +12,8 @@ class Board extends DisplayItem {
         this.tiles = []
         this.clues = []
         this.solutions = []
+        this.dailyDoubles = [] //true for each clue that is a daily double
+        this.dailyDoubleTile = new Tile("Daily Double!", {textColor: COLORS.GOLD})
 
         for (let i = 0; i < data.length; i++) {
             this.tiles.push([new Tile(data[i]["category"], {lineLength: 10})])
@@ -19,12 +21,14 @@ class Board extends DisplayItem {
                 this.tiles[i].push(new Tile(clue["value"], {textColor: COLORS.GOLD}))
                 this.clues.push(new Tile(clue["clue"]))
                 this.solutions.push(new Tile(clue["solution"]))
+                this.dailyDoubles.push(clue["dailyDouble"] === true)
             }
         }
 
         this.currentClue = -1
         this.currentSolution = false
         this.buzzersOpened = false //true once host clicks clue to open buzzers
+        this.awaitingWager = false //true while daily double screen is shown instead of clue
     }
 
     /**
@@ -48,6 +52,7 @@ class Board extends DisplayItem {
             clue.resize(x, y, w, h)
         for (let solution of this.solutions)
             solution.resize(x, y, w, h)
+        this.dailyDoubleTile.resize(x, y, w, h)
     }
 
     /**
@@ -74,6 +79,15 @@ class Board extends DisplayItem {
         this.currentClue = clue
         this.currentSolution = false
         this.buzzersOpened = false
+        this.awaitingWager = this.dailyDoubles[clue]
+    }
+
+    /**
+     * displays clue of daily double after wager is set, buzzers are skipped
+     */
+    displayDailyDoubleClue() {
+        this.awaitingWager = false
+        this.buzzersOpened = true
     }
 
     /**
@@ -91,6 +105,7 @@ class Board extends DisplayItem {
         this.currentClue = -1
         this.currentSolution = false
         this.buzzersOpened = false
+        this.awaitingWager = false
     }
 
     /**
@@ -114,6 +129,10 @@ class Board extends DisplayItem {
      * sets hovering for each value tile
      */
     hover(x, y) {
+        if (this.awaitingWager) {
+            this.dailyDoubleTile.hover(x, y)
+            return
+        }
         if (this.currentClue != -1) {
             if (!this.currentSolution)
                 this.clues[this.currentClue].hover(x, y)
@@ -132,9 +151,11 @@ class Board extends DisplayItem {
      * clicks into clue
      * returns object: {clicked: bool, index: number}
      *  clicked: true if click was within the bounds of the board
-     *  index: of clue if it was just clicked, -3 if opening buzzers, -2 if displaying solution, -1 if returning to board
+     *  index: of clue if it was just clicked, -4 if daily double is waiting for wager, -3 if opening buzzers, -2 if displaying solution, -1 if returning to board
      */
     click(x, y) {
+        if (this.awaitingWager)
+            return {clicked: this.dailyDoubleTile.click(x, y), index: -4}
         if (this.currentClue !== -1) {
             if (!this.currentSolution && this.clues[this.currentClue].click(x, y)) {
                 if (!this.buzzersOpened) {
@@ -154,8 +175,7 @@ class Board extends DisplayItem {
                 const tile = this.tiles[i][j]
                 if (tile.click(x, y)) {
                     tile.setTextColor(COLORS.BLUE)
-                    this.currentClue = clue
-                    this.buzzersOpened = false
+                    this.displayClue(clue)
                     return {clicked: true, index: this.currentClue}
                 }
                 clue++
@@ -168,6 +188,10 @@ class Board extends DisplayItem {
      * draws on 2D canvas context
      */
     draw(c) {
+        if (this.awaitingWager) {
+            this.dailyDoubleTile.draw(c)
+            return
+        }
         if (this.currentClue !== -1) {
             if (!this.currentSolution)
                 this.clues[this.currentClue].draw(c)

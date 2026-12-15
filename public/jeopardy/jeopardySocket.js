@@ -34,6 +34,7 @@ module.exports = (io) => {
 
                 socket.emit('setName', name)
                 socket.emit('setTeams', teams)
+                io.emit('setPlayers', Object.values(players))
             }
             //add host
             if (type === 'host') {
@@ -49,6 +50,7 @@ module.exports = (io) => {
         //when host or display has loaded the game and is ready for teams/clues
         socket.on('gameLoaded', () => {
             socket.emit('setTeams', teams)
+            socket.emit('setPlayers', Object.values(players))
             socket.emit('setClues', cluesPlayed)
         })
 
@@ -68,6 +70,7 @@ module.exports = (io) => {
             }
 
             io.emit('setTeams', teams)
+            io.emit('setPlayers', Object.values(players))
         })
 
         //when player changes teams
@@ -121,6 +124,11 @@ module.exports = (io) => {
                 io.emit('setClues', cluesPlayed)
             }
             io.emit('cluePlayed', clue)
+        })
+
+        //when host enters the player and wager for a daily double (player empty if none picked)
+        socket.on('setWager', (player, points) => {
+            io.emit('wagerSet', player, points)
         })
 
         //when host clicks on solution to return to board
@@ -191,6 +199,7 @@ module.exports = (io) => {
             if (i > -1)
                 hosts.splice(i, 1)
             io.emit('setTeams', teams)
+            io.emit('setPlayers', Object.values(players))
         })
 
         //-------------------- helper functions --------------------
@@ -225,6 +234,10 @@ module.exports = (io) => {
                     for (const key of ['value', 'clue', 'solution'])
                         if (!isText(clue?.[key]))
                             return `Category ${i+1}, clue ${j+1} is missing "${key}"`
+                    if (isNaN(parseFloat(clue.value)))
+                        return `Category ${i+1}, clue ${j+1} "value" must be a number`
+                    if (clue.dailyDouble !== undefined && typeof clue.dailyDouble !== 'boolean')
+                        return `Category ${i+1}, clue ${j+1} "dailyDouble" must be true or false`
                     if (clue.context !== undefined && !isText(clue.context))
                         return `Category ${i+1}, clue ${j+1} has a bad "context"`
                 }
