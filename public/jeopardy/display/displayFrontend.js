@@ -5,7 +5,10 @@ const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 
 const socket = io('/jeopardy')
-socket.emit('joinGame', 'display')
+socket.on('connect', () => {
+    socket.emit('joinGame', 'display')
+})
+let loadedGame = null //game file already loaded, if any
 
 //get game data from json
 async function loadGame(gameFile) {
@@ -23,6 +26,8 @@ function startGame(gameData) {
     const buzzerQueue = new BuzzerQueue({displayButtons: false})
     const exitButton = new Tile("Exit game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const contexts = new TilesDisplay(gameData, {type: "context", defaultStr: "-  Context  -"})
+    let buzzerTimer = null
+    const buzzerStatus = new Tile("Buzzers off", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
 
     //recalled everytime window is resized
     function resize() {
@@ -41,6 +46,7 @@ function startGame(gameData) {
         contexts.resize(w*0.68, h*0.05, w*0.15, h*0.17)
         buzzerQueue.resize(w*0.68, h*0.25, w*0.15, h*0.5)
         exitButton.resize(w*0.86, h*0.05, w*0.07, h*0.1)
+        buzzerStatus.resize(w*0.86, h*0.17, w*0.07, h*0.1)
     }
     resize()
 
@@ -56,6 +62,7 @@ function startGame(gameData) {
         scoreboard.draw(ctx)
         buzzerQueue.draw(ctx)
         exitButton.draw(ctx)
+        buzzerStatus.draw(ctx)
         contexts.draw(ctx)
 
         requestAnimationFrame(animate)
@@ -81,8 +88,23 @@ function startGame(gameData) {
         buzzerQueue.clear()
     })
 
-    socket.on('setBuzzer', (active) => {
-        if (!active) {
+    socket.on('setBuzzer', (active, keepClue, time) => {
+        clearInterval(buzzerTimer)
+        if (active) {
+            //count down each second (host turns buzzers off at zero), no countdown if time is 0
+            let secondsLeft = time
+            buzzerStatus.setContent(secondsLeft > 0 ? secondsLeft : "Buzzers on")
+            if (secondsLeft > 0) buzzerTimer = setInterval(() => {
+                if (secondsLeft > 1) {
+                    secondsLeft--
+                    buzzerStatus.setContent(secondsLeft)
+                }
+            }, 1000)
+        } else {
+            buzzerStatus.setContent("Buzzers off")
+        }
+        buzzerStatus.setBackColor(active ? COLORS.GREEN : COLORS.GRAY)
+        if (!active && !keepClue) {
             board.displaySolution()
             contexts.setCurrentIndex(board.currentClue)
         }
@@ -124,7 +146,14 @@ function startGame(gameData) {
 }
 
 socket.on('setGame', (gameFile) => {
-    loadGame(gameFile)
+    if (loadedGame === null) {
+        loadedGame = gameFile
+        loadGame(gameFile)
+    } else if (loadedGame !== gameFile) {
+        location.reload() //game changed while disconnected
+    } else {
+        socket.emit('gameLoaded') //reconnected, just get teams/clues again
+    }
 })
 
 socket.on('gameChanged', () => {

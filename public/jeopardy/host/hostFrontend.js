@@ -7,9 +7,13 @@ const pointsInput = document.getElementById('points-input')
 const teamInput = document.getElementById('team-input')
 const removeButton = document.getElementById('remove-button')
 const gameSelect = document.getElementById('game-select')
+const timeInput = document.getElementById('time-input')
 
 const socket = io('/jeopardy')
-socket.emit('joinGame', 'host')
+socket.on('connect', () => {
+    socket.emit('joinGame', 'host')
+})
+let loadedGame = null //game file already loaded, if any
 
 //get game data from json
 async function loadGame(gameFile, gameFiles) {
@@ -28,6 +32,9 @@ function startGame(gameData, gameFile, gameFiles) {
     const buzzerQueue = new BuzzerQueue()
     const exitButton = new Tile("Exit game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const resetButton = new Tile("Reset game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
+    let buzzerTime = 10 //seconds buzzers stay active before timing out, 0 for no limit
+    let buzzerTimer = null
+    const buzzerStatus = new Tile("Buzzers off", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const gameButton = new Tile(gameFile.replace(".json", "").replaceAll("_", " "), {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const contexts = new TilesDisplay(gameData, {type: "context", defaultStr: "-  Context  -"})
 
@@ -51,6 +58,7 @@ function startGame(gameData, gameFile, gameFiles) {
         exitButton.resize(w*0.86, h*0.05, w*0.07, h*0.1)
         resetButton.resize(w*0.86, h*0.17, w*0.07, h*0.1)
         gameButton.resize(w*0.86, h*0.29, w*0.07, h*0.1)
+        buzzerStatus.resize(w*0.86, h*0.41, w*0.07, h*0.1)
     }
     resize()
 
@@ -65,6 +73,7 @@ function startGame(gameData, gameFile, gameFiles) {
         exitButton.hover(mouseX, mouseY)
         resetButton.hover(mouseX, mouseY)
         gameButton.hover(mouseX, mouseY)
+        buzzerStatus.hover(mouseX, mouseY)
         scoreboard.hover(mouseX, mouseY)
 
         //draw game items
@@ -75,6 +84,7 @@ function startGame(gameData, gameFile, gameFiles) {
         exitButton.draw(ctx)
         resetButton.draw(ctx)
         gameButton.draw(ctx)
+        buzzerStatus.draw(ctx)
         contexts.draw(ctx)
 
         requestAnimationFrame(animate)
@@ -101,8 +111,26 @@ function startGame(gameData, gameFile, gameFiles) {
         buzzerQueue.clear()
     })
 
-    socket.on('setBuzzer', (active) => {
-        if (!active) {
+    socket.on('setBuzzer', (active, keepClue) => {
+        clearInterval(buzzerTimer)
+        if (active) {
+            //count down each second, turn buzzers off at zero (no countdown if buzzerTime is 0)
+            let secondsLeft = buzzerTime
+            buzzerStatus.setContent(secondsLeft > 0 ? secondsLeft : "Buzzers on")
+            if (secondsLeft > 0) buzzerTimer = setInterval(() => {
+                secondsLeft--
+                if (secondsLeft > 0)
+                    buzzerStatus.setContent(secondsLeft)
+                else {
+                    clearInterval(buzzerTimer)
+                    socket.emit('setBuzzers', false, true)
+                }
+            }, 1000)
+        } else {
+            buzzerStatus.setContent("Buzzers off")
+        }
+        buzzerStatus.setBackColor(active ? COLORS.GREEN : COLORS.GRAY)
+        if (!active && !keepClue) {
             board.displaySolution()
             solutions.setCurrentIndex(-1)
             contexts.setCurrentIndex(board.currentClue)
@@ -134,13 +162,15 @@ function startGame(gameData, gameFile, gameFiles) {
         const exitClicked = exitButton.click(x, y)
         const resetClicked = resetButton.click(x, y)
         const gameClicked = gameButton.click(x, y)
+        const statusClicked = buzzerStatus.click(x, y)
         const {clicked: scoreClicked, dim, value} = scoreboard.click(x, y)
 
         //handle clicks...
         if (boardClicked) {
             if (index > -1) {
                 socket.emit('playClue', index)
-                socket.emit('setBuzzers', true)
+            } else if (index === -3) {
+                socket.emit('setBuzzers', true, false, buzzerTime)
             } else if (index === -2) {
                 socket.emit('setBuzzers', false)
             } else {
@@ -174,6 +204,8 @@ function startGame(gameData, gameFile, gameFiles) {
             promptScore(dim, value)
         } else if (gameClicked) {
             promptGame()
+        } else if (statusClicked) {
+            promptTime()
         }
     })
 
@@ -228,6 +260,27 @@ function startGame(gameData, gameFile, gameFiles) {
         gameButton.setContent(file.replace(".json", "").replaceAll("_", " "))
         socket.emit('changeGame', file)
         unprompt()
+    }
+
+    //time input event listener function
+    function onTimeKeydown(event) {
+        if (event.key === "Enter") {
+            const time = timeInput.valueAsNumber
+            if (!isNaN(time) && time >= 0)
+                buzzerTime = Math.floor(time)
+            unprompt()
+        }
+    }
+
+    //activates the time input html element with dimensions and current buzzer time
+    function promptTime() {
+        timeInput.style.display = "block"
+        const [x, y, w, h] = buzzerStatus.getDimensions()
+        resizeHTML(timeInput, x, y, w, h)
+        timeInput.value = buzzerTime
+
+        setTimeout(() => timeInput.focus(), 0)
+        timeInput.addEventListener("keydown", onTimeKeydown)
     }
 
     //activates the points input html element with dimensions and current score
@@ -294,6 +347,9 @@ function startGame(gameData, gameFile, gameFiles) {
 
         gameSelect.style.display = "none"
         gameSelect.removeEventListener("change", onGameChange)
+
+        timeInput.style.display = "none"
+        timeInput.removeEventListener("keydown", onTimeKeydown)
     }
 
     //ready for teams/clues now that listeners are set up
@@ -301,7 +357,14 @@ function startGame(gameData, gameFile, gameFiles) {
 }
 
 socket.on('setGame', (gameFile, gameFiles) => {
-    loadGame(gameFile, gameFiles)
+    if (loadedGame === null) {
+        loadedGame = gameFile
+        loadGame(gameFile, gameFiles)
+    } else if (loadedGame !== gameFile) {
+        location.reload() //game changed while disconnected
+    } else {
+        socket.emit('gameLoaded') //reconnected, just get teams/clues again
+    }
 })
 
 socket.on('gameChanged', () => {

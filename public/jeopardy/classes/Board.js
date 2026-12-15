@@ -24,6 +24,7 @@ class Board extends DisplayItem {
 
         this.currentClue = -1
         this.currentSolution = false
+        this.buzzersOpened = false //true once host clicks clue to open buzzers
     }
 
     /**
@@ -72,6 +73,7 @@ class Board extends DisplayItem {
     displayClue(clue) {
         this.currentClue = clue
         this.currentSolution = false
+        this.buzzersOpened = false
     }
 
     /**
@@ -88,6 +90,7 @@ class Board extends DisplayItem {
     returnToBoard() {
         this.currentClue = -1
         this.currentSolution = false
+        this.buzzersOpened = false
     }
 
     /**
@@ -129,11 +132,15 @@ class Board extends DisplayItem {
      * clicks into clue
      * returns object: {clicked: bool, index: number}
      *  clicked: true if click was within the bounds of the board
-     *  index: of clue if it was just clicked, -2 if displaying solution, -1 if returning to board
+     *  index: of clue if it was just clicked, -3 if opening buzzers, -2 if displaying solution, -1 if returning to board
      */
     click(x, y) {
         if (this.currentClue !== -1) {
             if (!this.currentSolution && this.clues[this.currentClue].click(x, y)) {
+                if (!this.buzzersOpened) {
+                    this.buzzersOpened = true
+                    return {clicked: true, index: -3}
+                }
                 this.displaySolution()
                 return {clicked: true, index: -2}
             } else if (this.currentSolution && this.solutions[this.currentClue].click(x, y)) {
@@ -148,6 +155,7 @@ class Board extends DisplayItem {
                 if (tile.click(x, y)) {
                     tile.setTextColor(COLORS.BLUE)
                     this.currentClue = clue
+                    this.buzzersOpened = false
                     return {clicked: true, index: this.currentClue}
                 }
                 clue++

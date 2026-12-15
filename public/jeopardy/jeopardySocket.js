@@ -12,8 +12,8 @@ module.exports = (io) => {
 
     io.on('connection', (socket) => {
         //when display, host, or player page opened
-        socket.on('joinGame', (type) => {
-            //add player
+        socket.on('joinGame', (type, prevName, prevTeam) => {
+            //add player (prevName/prevTeam sent if player is reconnecting)
             if (type === 'player') {
                 numPlayers++
 
@@ -21,7 +21,16 @@ module.exports = (io) => {
                 let name = 'Player ' + numPlayers
                 for (let i = numPlayers+1; Object.values(players).includes(name); i++)
                     name = 'Player ' + i
+                //keep previous name if still free
+                if (prevName && !Object.values(players).includes(prevName))
+                    name = prevName
                 players[socket.id] = name
+
+                //back onto previous team if it still exists
+                if (prevTeam && Object.hasOwn(teams, prevTeam)) {
+                    teams[prevTeam].players.push(name)
+                    io.emit('setTeams', teams)
+                }
 
                 socket.emit('setName', name)
                 socket.emit('setTeams', teams)
@@ -146,9 +155,9 @@ module.exports = (io) => {
             io.emit('buzzed', players[socket.id])
         })
 
-        //when host sets buzzers active/deactive
-        socket.on('setBuzzers', (active) => {
-            io.emit('setBuzzer', active)
+        //when host sets buzzers active/deactive (keepClue: true if timer ran out, don't show solution; time: countdown seconds, 0 for no limit)
+        socket.on('setBuzzers', (active, keepClue, time) => {
+            io.emit('setBuzzer', active, keepClue, time)
         })
 
         //when any user disconnects

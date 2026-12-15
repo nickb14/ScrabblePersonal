@@ -8,7 +8,14 @@ const teamSelect = document.getElementById('team-select')
 const teamInput = document.getElementById('team-input')
 
 const socket = io('/jeopardy')
-socket.emit('joinGame', 'player')
+let rejoining = false //true after first connect, so a reconnect keeps name/team
+socket.on('connect', () => {
+    if (rejoining)
+        socket.emit('joinGame', 'player', nameButton.getContent(), teamButton.getContent())
+    else
+        socket.emit('joinGame', 'player')
+    rejoining = true
+})
 
 //all game items
 const buzzer = new Buzzer()
