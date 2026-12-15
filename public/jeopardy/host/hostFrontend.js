@@ -163,7 +163,7 @@ function startGame(gameData, gameFile, gameFiles) {
         if (exitClicked) {
             location.href = "/jeopardy"
         }
-        if (resetClicked) {
+        if (resetClicked && confirm("Are you sure you want to reset game?")) {
             socket.emit('resetGame')
         }
 

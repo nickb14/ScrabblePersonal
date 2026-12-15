@@ -15,7 +15,9 @@ const buzzer = new Buzzer()
 const nameButton = new Tile("Enter name...")
 const teamButton = new Tile("Select team...")
 const exitButton = new Tile("Exit game", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
+const confirmButton = new Tile("Confirm")
 let teams = []
+let joined = false //false shows join screen (name, team, confirm), true shows buzzer
 let mouseX = 0, mouseY = 0
 
 //recalled everytime window is resized
@@ -29,7 +31,17 @@ function resize() {
     //resize game items
     const w = canvas.width
     const h = canvas.height
-    if (w > h) { //assume desktop
+    if (!joined) { //join screen, buttons stacked in middle
+        const bw = Math.min(w*0.8, h*0.6)
+        const bh = bw*0.25
+        if (w > h)
+            exitButton.resize(Math.min(w*0.5+h*0.5, w-h*0.1), h*0.05, h*0.1, h*0.1)
+        else
+            exitButton.resize(w*0.85, Math.max(h*0.5-w*0.6, 0), w*0.1, w*0.1)
+        nameButton.resize(w*0.5-bw*0.5, h*0.5-bh*1.9, bw, bh)
+        teamButton.resize(w*0.5-bw*0.5, h*0.5-bh*0.5, bw, bh)
+        confirmButton.resize(w*0.5-bw*0.5, h*0.5+bh*0.9, bw, bh)
+    } else if (w > h) { //assume desktop
         exitButton.resize(Math.min(w*0.5+h*0.5, w-h*0.1), h*0.05, h*0.1, h*0.1)
         buzzer.resize(w*0.5-h*0.45, h*0.05, h*0.9)
         nameButton.resize(Math.max(w*0.5-h*0.925, 0), h*0.84375, h*0.425, h*0.10625)
@@ -48,13 +60,19 @@ function animate(currentTime) {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
 
     //hover game items (mouse)
-    buzzer.hover(mouseX, mouseY)
+    if (joined)
+        buzzer.hover(mouseX, mouseY)
+    else
+        confirmButton.hover(mouseX, mouseY)
     nameButton.hover(mouseX, mouseY)
     teamButton.hover(mouseX, mouseY)
     exitButton.hover(mouseX, mouseY)
 
     //draw game items
-    buzzer.draw(ctx)
+    if (joined)
+        buzzer.draw(ctx)
+    else
+        confirmButton.draw(ctx)
     nameButton.draw(ctx)
     teamButton.draw(ctx)
     exitButton.draw(ctx)
@@ -90,8 +108,12 @@ canvas.addEventListener("pointerdown", (event) => {
     const y = event.offsetY * devicePixelRatio
 
     //click game items
-    if (buzzer.click(x, y))
+    if (joined && buzzer.click(x, y))
         socket.emit('buzz')
+    if (!joined && confirmButton.click(x, y)) {
+        joined = true
+        resize()
+    }
     if (nameButton.click(x, y))
         promptName()
     else if (teamButton.click(x, y))
