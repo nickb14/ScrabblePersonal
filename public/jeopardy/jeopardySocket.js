@@ -73,9 +73,13 @@ module.exports = (io) => {
             io.emit('setPlayers', Object.values(players))
         })
 
-        //when player changes teams
-        socket.on('changeTeam', (team) => {
-            const name = players[socket.id]
+        //when player changes teams (player: name if host is moving them)
+        socket.on('changeTeam', (team, player) => {
+            if (player) {
+                if (getSocketId(player) === null) return //player left or changed name
+                io.to(getSocketId(player)).emit('setTeam', team)
+            }
+            const name = player ?? players[socket.id]
             removeFromTeams(name)
 
             if (Object.keys(teams).includes(team)) {

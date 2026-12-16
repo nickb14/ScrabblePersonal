@@ -49,7 +49,7 @@ function startGame(gameData) {
         contexts.resize(w*0.68, h*0.05, w*0.15, h*0.17)
         buzzerQueue.resize(w*0.68, h*0.25, w*0.15, h*0.5)
         exitButton.resize(w*0.86, h*0.05, w*0.07, h*0.1)
-        buzzerStatus.resize(w*0.86, h*0.17, w*0.07, h*0.1)
+        buzzerStatus.resize(w*0.86, h*0.25, w*0.07, h*0.1)
         qrSize = Math.min(w*0.25, h*0.2)
         qrX = w*0.95 - qrSize
         qrY = h*0.95 - qrSize

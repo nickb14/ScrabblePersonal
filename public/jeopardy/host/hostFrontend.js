@@ -12,6 +12,9 @@ const wagerPlayer = document.getElementById('wager-player')
 const wagerInput = document.getElementById('wager-input')
 const wagerButton = document.getElementById('wager-button')
 const timeInput = document.getElementById('time-input')
+const movePlayer = document.getElementById('move-player')
+const moveTeam = document.getElementById('move-team')
+const moveTeamInput = document.getElementById('move-team-input')
 
 const socket = io('/jeopardy')
 socket.on('connect', () => {
@@ -39,9 +42,11 @@ function startGame(gameData, gameFile, gameFiles) {
     let buzzerTime = 10 //seconds buzzers stay active before timing out, 0 for no limit
     let buzzerTimer = null
     let players = [] //names of all players in game, even if not on a team
+    let teams = [] //names of all teams
     let wager = null //points wagered on current daily double, null if not a daily double
     const buzzerStatus = new Tile("Buzzers off", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const gameButton = new Tile(gameFile.replace(".json", "").replaceAll("_", " "), {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
+    const moveButton = new Tile("Move player", {textColor: COLORS.BLACK, lineLength: 1, backColor: COLORS.GRAY})
     const contexts = new TilesDisplay(gameData, {type: "context", defaultStr: "-  Context  -"})
 
     //recalled everytime window is resized
@@ -65,6 +70,7 @@ function startGame(gameData, gameFile, gameFiles) {
         resetButton.resize(w*0.86, h*0.17, w*0.07, h*0.1)
         gameButton.resize(w*0.86, h*0.29, w*0.07, h*0.1)
         buzzerStatus.resize(w*0.86, h*0.41, w*0.07, h*0.1)
+        moveButton.resize(w*0.86, h*0.53, w*0.07, h*0.1)
     }
     resize()
 
@@ -80,6 +86,7 @@ function startGame(gameData, gameFile, gameFiles) {
         resetButton.hover(mouseX, mouseY)
         gameButton.hover(mouseX, mouseY)
         buzzerStatus.hover(mouseX, mouseY)
+        moveButton.hover(mouseX, mouseY)
         scoreboard.hover(mouseX, mouseY)
 
         //draw game items
@@ -91,6 +98,7 @@ function startGame(gameData, gameFile, gameFiles) {
         resetButton.draw(ctx)
         gameButton.draw(ctx)
         buzzerStatus.draw(ctx)
+        moveButton.draw(ctx)
         contexts.draw(ctx)
 
         requestAnimationFrame(animate)
@@ -103,8 +111,9 @@ function startGame(gameData, gameFile, gameFiles) {
         buzzerQueue.push(name)
     })
 
-    socket.on('setTeams', (teams) => {
-        scoreboard.setTeams(teams)
+    socket.on('setTeams', (newTeams) => {
+        teams = Object.keys(newTeams)
+        scoreboard.setTeams(newTeams)
     })
 
     socket.on('setPlayers', (newPlayers) => {
@@ -165,6 +174,8 @@ function startGame(gameData, gameFile, gameFiles) {
     socket.on('playerGuessed', (player, correct) => {
         if (!correct && player === buzzerQueue.peek())
             buzzerQueue.pop()
+        if (correct)
+            wager = 0 //already scored
     })
 
     //------------------------------ EVENT LISTENERS -----------------------------
@@ -183,6 +194,7 @@ function startGame(gameData, gameFile, gameFiles) {
         const resetClicked = resetButton.click(x, y)
         const gameClicked = gameButton.click(x, y)
         const statusClicked = buzzerStatus.click(x, y)
+        const moveClicked = moveButton.click(x, y)
         const {clicked: scoreClicked, dim, value} = scoreboard.click(x, y)
 
         //handle clicks...
@@ -202,13 +214,12 @@ function startGame(gameData, gameFile, gameFiles) {
             if (correct) {
                 const {score, team} = scoreboard.addScore(points, player)
                 socket.emit('setScore', score, team)
-                socket.emit('setBuzzers', false)
             } else {
                 const {score, team} = scoreboard.addScore(-points, player)
                 socket.emit('setScore', score, team)
             }
             socket.emit('playerGuess', player, correct)
-            if (wager !== null) { //daily double, only one player answers
+            if (correct || wager !== null) { //answered, or daily double where only one player answers
                 socket.emit('setBuzzers', false)
                 wager = 0 //already scored
             }
@@ -230,6 +241,8 @@ function startGame(gameData, gameFile, gameFiles) {
             promptGame()
         } else if (statusClicked) {
             promptTime()
+        } else if (moveClicked) {
+            promptMovePlayer()
         } else if (boardClicked && board.awaitingWager) {
             promptWager()
         }
@@ -329,6 +342,41 @@ function startGame(gameData, gameFile, gameFiles) {
         }
     }
 
+    //move player select event listener function, team is picked next
+    function onMovePlayerChange() {
+        movePlayer.style.display = "none"
+        movePlayer.removeEventListener("change", onMovePlayerChange)
+        promptMoveTeam()
+    }
+
+    //move team select event listener function
+    function onMoveTeamChange() {
+        const team = moveTeam.value
+        unprompt()
+        if (team === "new-team") {
+            //detect input for new team
+            moveTeamInput.value = ""
+            moveTeamInput.style.display = "block"
+            const [x, y, w, h] = moveButton.getDimensions()
+            resizeHTML(moveTeamInput, x, y, w, h)
+
+            setTimeout(() => moveTeamInput.focus(), 0)
+            moveTeamInput.addEventListener("keydown", onMoveTeamKeydown)
+        } else {
+            socket.emit('changeTeam', team, movePlayer.value)
+        }
+    }
+
+    //new team input event listener function
+    function onMoveTeamKeydown(event) {
+        if (event.key === "Enter") {
+            const team = moveTeamInput.value.trim()
+            if (team.length !== 0)
+                socket.emit('changeTeam', team, movePlayer.value)
+            unprompt()
+        }
+    }
+
     //highest wager allowed for selected player, based on their team's score (if any)
     function getMaxWager() {
         return Math.max(scoreboard.addScore(0, wagerPlayer.value).score, 1000) //adding 0 just gets score
@@ -398,6 +446,60 @@ function startGame(gameData, gameFile, gameFiles) {
 
         setTimeout(() => timeInput.focus(), 0)
         timeInput.addEventListener("keydown", onTimeKeydown)
+    }
+
+    //activates the move player select html element
+    function promptMovePlayer() {
+        //repopulate movePlayer
+        movePlayer.innerHTML = ''
+        const placeholder = document.createElement("option")
+        placeholder.value = ""
+        placeholder.textContent = "Select player..."
+        placeholder.disabled = true
+        placeholder.selected = true
+        movePlayer.appendChild(placeholder)
+        for (const player of players) {
+            const option = document.createElement('option')
+            option.value = player
+            option.textContent = player
+            movePlayer.appendChild(option)
+        }
+
+        movePlayer.style.display = "block"
+        const [x, y, w, h] = moveButton.getDimensions()
+        resizeHTML(movePlayer, x, y, w, h)
+
+        setTimeout(() => movePlayer.focus(), 0)
+        movePlayer.addEventListener("change", onMovePlayerChange)
+    }
+
+    //activates the move team select html element
+    function promptMoveTeam() {
+        //repopulate moveTeam
+        moveTeam.innerHTML = ''
+        const placeholder = document.createElement("option")
+        placeholder.value = ""
+        placeholder.textContent = "Select team..."
+        placeholder.disabled = true
+        placeholder.selected = true
+        moveTeam.appendChild(placeholder)
+        for (const team of teams) {
+            const option = document.createElement('option')
+            option.value = team
+            option.textContent = team
+            moveTeam.appendChild(option)
+        }
+        const newTeam = document.createElement('option')
+        newTeam.value = 'new-team'
+        newTeam.textContent = 'New team...'
+        moveTeam.appendChild(newTeam)
+
+        moveTeam.style.display = "block"
+        const [x, y, w, h] = moveButton.getDimensions()
+        resizeHTML(moveTeam, x, y, w, h)
+
+        setTimeout(() => moveTeam.focus(), 0)
+        moveTeam.addEventListener("change", onMoveTeamChange)
     }
 
     //activates the points input html element with dimensions and current score
@@ -480,6 +582,13 @@ function startGame(gameData, gameFile, gameFiles) {
 
         timeInput.style.display = "none"
         timeInput.removeEventListener("keydown", onTimeKeydown)
+
+        movePlayer.style.display = "none"
+        moveTeam.style.display = "none"
+        moveTeamInput.style.display = "none"
+        movePlayer.removeEventListener("change", onMovePlayerChange)
+        moveTeam.removeEventListener("change", onMoveTeamChange)
+        moveTeamInput.removeEventListener("keydown", onMoveTeamKeydown)
     }
 
     //ready for teams/clues now that listeners are set up
