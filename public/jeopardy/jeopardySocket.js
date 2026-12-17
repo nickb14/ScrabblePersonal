@@ -8,6 +8,7 @@ module.exports = (io) => {
     // const buzzerQueue = [] //array of player names
     const hosts = [] //ids of hosts
     const cluesPlayed = [] //array of clue indexes
+    const teamsBuzzed = [] //names of teams that already buzzed on current clue
     let gameFile = 'sample_game.json' //current game .json in /games
 
     io.on('connection', (socket) => {
@@ -180,13 +181,23 @@ module.exports = (io) => {
             }
         })
 
-        //when player successfully buzzes in
+        //when player successfully buzzes in, only one per team
         socket.on('buzz', () => {
-            io.emit('buzzed', players[socket.id])
+            const name = players[socket.id]
+            const team = Object.keys(teams).find(team => teams[team].players.includes(name))
+            if (team !== undefined) {
+                if (teamsBuzzed.includes(team)) return //teammate was faster
+                teamsBuzzed.push(team)
+                for (const player of teams[team].players)
+                    io.to(getSocketId(player)).emit('setBuzzer', false)
+            }
+            io.emit('buzzed', name)
         })
 
         //when host sets buzzers active/deactive (keepClue: true if timer ran out, don't show solution; time: countdown seconds, 0 for no limit)
         socket.on('setBuzzers', (active, keepClue, time) => {
+            if (active)
+                teamsBuzzed.length = 0
             io.emit('setBuzzer', active, keepClue, time)
         })
 

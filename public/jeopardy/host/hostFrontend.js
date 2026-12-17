@@ -108,7 +108,7 @@ function startGame(gameData, gameFile, gameFiles) {
     //------------------------------ SOCKET CALLS -----------------------------
 
     socket.on('buzzed', (name) => {
-        buzzerQueue.push(name)
+        buzzerQueue.push(name, scoreboard.addScore(0, name).team) //adding 0 just gets team
     })
 
     socket.on('setTeams', (newTeams) => {
@@ -136,7 +136,7 @@ function startGame(gameData, gameFile, gameFiles) {
         board.displayDailyDoubleClue()
         if (player) {
             wager = points
-            buzzerQueue.push(player)
+            buzzerQueue.push(player, scoreboard.addScore(0, player).team)
         }
     })
 

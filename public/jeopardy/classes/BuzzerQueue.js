@@ -47,9 +47,11 @@ class BuzzerQueue extends DisplayItem {
 
     /**
      * push to end of queue
+     * displays team in parentheses, if any
      */
-    push(player) {
-        this.playerTiles.push(new Tile(player, {displayBack: false}))
+    push(player, team) {
+        this.playerTiles.push(new Tile(team ? `${player} (${team})` : player, {displayBack: false}))
+        this.playerTiles.at(-1).player = player
         this.playerTiles[0].setDisplayBack(true)
         this.resize(this.x, this.y, this.w, this.h)
     }
@@ -69,7 +71,7 @@ class BuzzerQueue extends DisplayItem {
      */
     peek() {
         if (this.playerTiles.length > 0)
-            return this.playerTiles[0].getContent()
+            return this.playerTiles[0].player
         return null
     }
 
@@ -98,7 +100,7 @@ class BuzzerQueue extends DisplayItem {
      */
     click(x, y) {
         if (this.playerTiles.length !== 0) {
-            const player = this.playerTiles[0].getContent()
+            const player = this.playerTiles[0].player
             if (this.correctTile.click(x, y)) {
                 return {clicked: true, correct: true, player}
             } else if (this.incorrectTile.click(x, y)) {
